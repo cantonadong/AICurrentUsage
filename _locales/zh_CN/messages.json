@@ -3,7 +3,7 @@
     "message": "AI 用量监控"
   },
   "extDescription": {
-    "message": "自动查询并显示 Claude Code / Codex 账号用量、重置时间与剩余重置时长，并在工具栏图标上用颜色角标提示"
+    "message": "自动查询并显示 Claude Code / Codex / Gemini 账号用量、重置时间与剩余重置时长，并在工具栏图标上用颜色角标提示"
   },
   "actionTitle": {
     "message": "AI 用量监控"
@@ -131,5 +131,32 @@
   "requestFailed": {
     "message": "请求失败: $MESSAGE$",
     "placeholders": { "message": { "content": "$1" } }
+  },
+  "geminiUsageTitle": {
+    "message": "Gemini 用量"
+  },
+  "geminiSessionCardTitle": {
+    "message": "5 小时限额"
+  },
+  "geminiWeeklyCardTitle": {
+    "message": "每周限额"
+  },
+  "creditsLabel": {
+    "message": "AI 点数余额"
+  },
+  "queryingGeminiStatus": {
+    "message": "正在查询 gemini.google.com 用量 ..."
+  },
+  "geminiNotLoggedIn": {
+    "message": "请先在浏览器中登录 gemini.google.com 后再试"
+  },
+  "geminiNoUsageLimits": {
+    "message": "当前 Gemini 账号不显示用量限额（Gemini 设置里也没有“用量限额”页面）"
+  },
+  "geminiWorkspaceNoUsageLimits": {
+    "message": "当前是 Google Workspace 工作账号，Google 不向此类账号提供用量限额数据"
+  },
+  "missingGeminiUsageField": {
+    "message": "返回数据里没有找到 Gemini 用量字段，接口格式可能变了"
   }
 }

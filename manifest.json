@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.4",
+  "version": "1.5",
   "description": "__MSG_extDescription__",
   "default_locale": "zh_CN",
   "action": {
@@ -24,5 +24,10 @@
     "service_worker": "background.js"
   },
   "permissions": ["storage", "alarms", "cookies"],
-  "host_permissions": ["https://claude.ai/*", "https://chatgpt.com/*"]
+  "host_permissions": [
+    "https://claude.ai/*",
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*",
+    "https://www.gstatic.com/bg3/boq-bard-web/*"
+  ]
 }

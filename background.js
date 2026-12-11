@@ -7,10 +7,23 @@ const CLAUDE_ORIGIN = "https://claude.ai";
 const CHATGPT_ORIGIN = "https://chatgpt.com";
 const CHATGPT_SESSION_URL = `${CHATGPT_ORIGIN}/api/auth/session`;
 const CODEX_USAGE_URL = `${CHATGPT_ORIGIN}/backend-api/wham/usage`;
+const GEMINI_ORIGIN = "https://gemini.google.com";
+const GEMINI_GRAPHQL_URL = `${GEMINI_ORIGIN}/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/executeQuery`;
+const GEMINI_ISLANDS_ASSETS = "https://www.gstatic.com/bg3/boq-bard-web/islands/assets/";
+// Persisted-query id of the Gemini web app's own "UsagePageQuery" (the one
+// behind gemini.google.com/usage). It changes whenever Google redeploys that
+// query, so this is only the starting value: on failure it is rediscovered
+// from the live JS bundles and cached in storage (see discoverGeminiQuerySignature).
+const GEMINI_DEFAULT_QUERY_SIGNATURE = "2/5lDNmBrHIZkSoin7wYb4bP/STTnKMgWgTsrorauoKeg=";
 const ALARM_NAME = "ai-usage-refresh";
 const LEGACY_ALARM_NAME = "claude-usage-refresh";
 const REFRESH_PERIOD_MINUTES = 5;
 const DEFAULT_PROVIDER = "claude";
+const PROVIDERS = ["claude", "codex", "gemini"];
+
+function normalizeProvider(provider) {
+  return PROVIDERS.includes(provider) ? provider : DEFAULT_PROVIDER;
+}
 
 // Deliberately does NOT kick off a refreshClaudeUsage() network call here.
 // onInstalled fires on every extension reload (including "reload" clicks in
@@ -86,18 +99,18 @@ async function restoreBadgeFromCache() {
 
 async function getActiveProvider() {
   const { activeProvider } = await chrome.storage.local.get("activeProvider");
-  return activeProvider === "codex" ? "codex" : DEFAULT_PROVIDER;
+  return normalizeProvider(activeProvider);
 }
 
 async function setActiveProvider(provider) {
-  const normalized = provider === "codex" ? "codex" : DEFAULT_PROVIDER;
+  const normalized = normalizeProvider(provider);
   await chrome.storage.local.set({ activeProvider: normalized });
   const data = await getCachedUsage(normalized);
   if (data) await updateBadge(data);
 }
 
 function storageKeyForProvider(provider) {
-  return provider === "codex" ? "codexUsage" : "claudeUsage";
+  return `${normalizeProvider(provider)}Usage`;
 }
 
 async function getCachedUsage(provider) {
@@ -116,7 +129,11 @@ async function refreshActiveUsage() {
 }
 
 async function refreshProviderUsage(provider) {
-  return provider === "codex" ? refreshCodexUsage() : refreshClaudeUsage();
+  switch (normalizeProvider(provider)) {
+    case "codex": return refreshCodexUsage();
+    case "gemini": return refreshGeminiUsage();
+    default: return refreshClaudeUsage();
+  }
 }
 
 // 0-20 green, >20-40 blue, >40-60 yellow, >60-80 orange, >80-90 red,
@@ -484,6 +501,202 @@ async function refreshCodexUsage() {
   };
 
   await saveUsage("codex", data);
+  await updateBadge(data);
+  return data;
+}
+
+// ---------------------------------------------------------------------------
+// Gemini (gemini.google.com)
+//
+// The Gemini web app's Settings → Usage limits page (/usage) reads its data
+// through the app's own GraphQL endpoint with a persisted query
+// ("UsagePageQuery"). The relevant part of the response is
+//   viewer.status.featureGates.canSeeUsageLimits
+//   viewer.if_can_see_usage_limits.rpcs.getUsageInfo = {
+//     subscriptionTier,
+//     pools: [{ poolType: "GXU_FIVE_HOURLY" | "GXU_WEEKLY" | "OVERAGE_CREDITS",
+//               percentageUsed (0..1), remainingCredits,
+//               gxu: { windowRefreshesAt (ISO time) } }],
+//     useOverageAiCredits }
+// A plain GET with the browser's gemini.google.com cookies is enough.
+
+function parseGeminiBody(text) {
+  // Google JSON endpoints may prefix responses with an anti-XSSI guard.
+  const cleaned = text.replace(/^\)\]\}'\s*/, "");
+  try {
+    return JSON.parse(cleaned);
+  } catch (e) {
+    return null;
+  }
+}
+
+// Walks the (possibly chunked/deferred) GraphQL response and returns the first
+// object for which `match` is true.
+function findDeep(value, match, depth = 0) {
+  if (!value || typeof value !== "object" || depth > 40) return null;
+  if (!Array.isArray(value) && match(value)) return value;
+  for (const child of Object.values(value)) {
+    const found = findDeep(child, match, depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+function parseGeminiPool(pool) {
+  if (!pool) return null;
+  const used = asNumber(pool.percentageUsed);
+  if (used == null || used < 0) return null;
+  const refreshesAt = pool.gxu && pool.gxu.windowRefreshesAt;
+  const resetTimestamp = refreshesAt ? Date.parse(refreshesAt) : NaN;
+  return {
+    percent: Math.round(used * 100),
+    resetTimestamp: Number.isFinite(resetTimestamp) ? resetTimestamp : null
+  };
+}
+
+function parseGeminiUsage(payload) {
+  const gates = findDeep(payload, (o) => o.featureGates && typeof o.featureGates === "object");
+  const canSeeUsageLimits = gates ? gates.featureGates.canSeeUsageLimits : undefined;
+  const usageInfo = findDeep(payload, (o) => Array.isArray(o.pools));
+  const isDasherAccount = !!findDeep(payload, (o) => o.isDasherAccount === true);
+
+  if (!usageInfo) return { canSeeUsageLimits, isDasherAccount, usage: null };
+
+  const byType = (type) => usageInfo.pools.find((p) => p && p.poolType === type);
+  let session = parseGeminiPool(byType("GXU_FIVE_HOURLY"));
+  let weekly = parseGeminiPool(byType("GXU_WEEKLY"));
+  if (!session && weekly) {
+    session = weekly;
+    weekly = null;
+  }
+  const creditsPool = byType("OVERAGE_CREDITS");
+  const credits = creditsPool ? asNumber(creditsPool.remainingCredits) : null;
+
+  return {
+    canSeeUsageLimits,
+    isDasherAccount,
+    usage: session
+      ? {
+          session,
+          allModels: weekly,
+          credits,
+          useOverageCredits: usageInfo.useOverageAiCredits === true,
+          tier: usageInfo.subscriptionTier || null
+        }
+      : null
+  };
+}
+
+async function fetchText(url) {
+  // Only the Gemini page needs cookies; the gstatic bundles are public and
+  // their CORS headers reject credentialed requests.
+  const resp = await fetch(url, { credentials: url.startsWith(GEMINI_ORIGIN) ? "include" : "omit" });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${url}`);
+  return resp.text();
+}
+
+// Follows the same chain the Gemini page itself loads:
+//   /app HTML → islands-*.js → usage-*.js (the /usage route) →
+//   UsagePageSurface-*.js, which embeds the persisted id of UsagePageQuery.
+async function discoverGeminiQuerySignature() {
+  const html = await fetchText(`${GEMINI_ORIGIN}/app`);
+  const islandsMatch = html.match(/https:\/\/www\.gstatic\.com\/[^"'\s]*?islands\/assets\/islands-[\w-]+\.js/);
+  if (!islandsMatch) throw new Error("islands bundle not found");
+  const islandsJs = await fetchText(islandsMatch[0]);
+  const routeMatch = islandsJs.match(/\.\/(usage-[\w-]+\.js)/);
+  if (!routeMatch) throw new Error("usage route bundle not found");
+  const routeJs = await fetchText(GEMINI_ISLANDS_ASSETS + routeMatch[1]);
+  const surfaceMatch = routeJs.match(/\.\/(UsagePageSurface-[\w-]+\.js)/);
+  if (!surfaceMatch) throw new Error("usage page bundle not found");
+  const surfaceJs = await fetchText(GEMINI_ISLANDS_ASSETS + surfaceMatch[1]);
+  const idMatch = surfaceJs.match(/id:[`"']([^`"']+)[`"'],metadata:\{\},name:[`"']UsagePageQuery[`"']/);
+  if (!idMatch) throw new Error("UsagePageQuery id not found");
+  await chrome.storage.local.set({ geminiQuerySignature: idMatch[1] });
+  return idMatch[1];
+}
+
+async function requestGeminiUsage(signature) {
+  const params = new URLSearchParams({
+    query_signature: signature,
+    variables: JSON.stringify({
+      includeUsageLimits: true,
+      g1Request: { entrypoints: [] },
+      workspaceRequest: { recommendationsForSurfaceRequests: [] }
+    })
+  });
+  const resp = await fetch(`${GEMINI_GRAPHQL_URL}?${params}`, {
+    credentials: "include",
+    headers: { accept: "application/json" }
+  });
+  const bodyText = await resp.text();
+  return { resp, bodyText, payload: parseGeminiBody(bodyText) };
+}
+
+function geminiLoggedOut(resp) {
+  return resp.status === 401 || resp.status === 403 || /accounts\.google\.com/.test(resp.url);
+}
+
+async function refreshGeminiUsage() {
+  const fail = async (message, debug) => {
+    const data = errorData(message, debug);
+    await saveUsage("gemini", data);
+    return data;
+  };
+
+  const { geminiQuerySignature } = await chrome.storage.local.get("geminiQuerySignature");
+  let signature = geminiQuerySignature || GEMINI_DEFAULT_QUERY_SIGNATURE;
+  let result;
+  try {
+    result = await requestGeminiUsage(signature);
+    if (geminiLoggedOut(result.resp)) {
+      return fail(chrome.i18n.getMessage("geminiNotLoggedIn"), result.bodyText.slice(0, 1000));
+    }
+    // An unknown/stale persisted id comes back as an error without viewer
+    // data: look up the current id from the live bundles and retry once.
+    if (!findDeep(result.payload, (o) => o.viewer && typeof o.viewer === "object")) {
+      let fresh = null;
+      try {
+        fresh = await discoverGeminiQuerySignature();
+      } catch (e) {
+        console.warn("Gemini query discovery failed", e);
+      }
+      if (fresh && fresh !== signature) {
+        signature = fresh;
+        result = await requestGeminiUsage(signature);
+      }
+    }
+  } catch (e) {
+    return fail(chrome.i18n.getMessage("requestFailed", [e.message]));
+  }
+
+  const { resp, bodyText, payload } = result;
+  if (geminiLoggedOut(resp)) {
+    return fail(chrome.i18n.getMessage("geminiNotLoggedIn"), bodyText.slice(0, 1000));
+  }
+  if (!resp.ok) {
+    return fail(chrome.i18n.getMessage("httpError", [String(resp.status)]), bodyText.slice(0, 1000));
+  }
+
+  const parsed = parseGeminiUsage(payload);
+  if (!parsed.usage) {
+    if (parsed.canSeeUsageLimits === false) {
+      return fail(chrome.i18n.getMessage(
+        parsed.isDasherAccount ? "geminiWorkspaceNoUsageLimits" : "geminiNoUsageLimits"
+      ));
+    }
+    return fail(chrome.i18n.getMessage("missingGeminiUsageField"), bodyText.slice(0, 3000));
+  }
+
+  const data = {
+    ok: true,
+    updatedAt: Date.now(),
+    session: parsed.usage.session,
+    allModels: parsed.usage.allModels,
+    credits: parsed.usage.credits,
+    useOverageCredits: parsed.usage.useOverageCredits,
+    tier: parsed.usage.tier
+  };
+  await saveUsage("gemini", data);
   await updateBadge(data);
   return data;
 }

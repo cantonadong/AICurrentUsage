@@ -43,6 +43,29 @@ GET https://claude.ai/api/organizations/{orgId}/usage
 Codex 标签页已支持查询 `https://chatgpt.com/backend-api/wham/usage`，并复用同一套卡片展示 5 小时窗口和每周窗口。
 切换到 Codex 时，弹窗会自动切换为银灰色主题；查询依赖浏览器中已有的 `chatgpt.com` 登录态。
 
+### Gemini
+
+Gemini 标签页调用 Gemini 网页版「设置 → 用量限额」（`gemini.google.com/usage`）页面自己使用的 GraphQL 接口：
+
+```
+GET https://gemini.google.com/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/executeQuery
+    ?query_signature=<UsagePageQuery 的持久化查询 id>&variables=<JSON>
+```
+
+靠浏览器里已有的 `gemini.google.com` 登录 cookie 鉴权，用到的字段：
+
+- `viewer.status.featureGates.canSeeUsageLimits`：账号是否有用量限额页面
+- `getUsageInfo.pools[]`，按 `poolType` 区分：
+  - `GXU_FIVE_HOURLY`：5 小时窗口，`percentageUsed`（0~1）和 `gxu.windowRefreshesAt`（重置时间）
+  - `GXU_WEEKLY`：每周窗口，字段同上
+  - `OVERAGE_CREDITS`：`remainingCredits`，即 AI 点数余额，有这项时弹窗会多显示一行余额
+
+`query_signature` 会随 Google 发版变化。插件内置了一个初始值，如果失效，会按 `/app` 页面 → `islands-*.js` →
+`usage-*.js` → `UsagePageSurface-*.js` 的顺序从线上 JS 里重新找到 `UsagePageQuery` 的 id，缓存起来后重试。
+
+**注意**：Google Workspace 工作账号（`isDasherAccount`）目前拿不到用量数据，服务端返回 `canSeeUsageLimits: false`，
+弹窗会直接提示。个人账号（Google AI Pro / Ultra 等）可以正常显示。
+
 ## 安装（开发者模式加载）
 
 1. Chrome 打开 `chrome://extensions`
@@ -67,7 +90,8 @@ Codex 标签页已支持查询 `https://chatgpt.com/backend-api/wham/usage`，�
 
 ## 权限说明
 
-- `host_permissions: https://claude.ai/*`：用于跨域请求用量接口并带上登录 cookie
+- `host_permissions: https://claude.ai/*`、`https://chatgpt.com/*`、`https://gemini.google.com/*`：用于跨域请求用量接口并带上登录 cookie
+- `host_permissions: https://www.gstatic.com/bg3/boq-bard-web/*`：Gemini 查询 id 失效时，从这里的公开 JS 重新查找
 - `cookies`：读取 `lastActiveOrg` cookie 拿到当前组织 id，用来拼接接口地址
 - `alarms`：用于每 5 分钟触发一次后台自动刷新
 - `storage`：缓存最近一次查询结果，下次打开弹窗时先展示缓存，同时剩余时长会每 30 秒在本地重新计算显示

@@ -10,6 +10,7 @@
     <div class="tabs">
       <button class="tab-btn active" data-provider="claude">Claude</button>
       <button class="tab-btn" data-provider="codex">Codex</button>
+      <button class="tab-btn" data-provider="gemini">Gemini</button>
     </div>
 
     <div id="usage-panel" class="panel">
@@ -41,7 +42,7 @@
 
         <div id="all-models-card" class="card">
           <div class="row card-title-row">
-            <span class="label" data-i18n="allModelsCardTitle">All Models (every 7 days)</span>
+            <span id="weekly-card-title" class="label" data-i18n="allModelsCardTitle">All Models (every 7 days)</span>
           </div>
 
           <div class="usage-bar-wrap">
@@ -56,6 +57,13 @@
           <div class="row">
             <span class="label" data-i18n="remainingLabel">Remaining</span>
             <span id="weekly-remaining-time" class="value">--:--</span>
+          </div>
+        </div>
+
+        <div id="credits-card" class="card" hidden>
+          <div class="row">
+            <span class="label" data-i18n="creditsLabel">AI credits balance</span>
+            <span id="credits-value" class="value">--</span>
           </div>
         </div>
       </div>

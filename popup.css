@@ -25,6 +25,15 @@ body[data-provider="codex"] {
   --debug-bg: #f1f3f5;
 }
 
+body[data-provider="gemini"] {
+  --accent: #4285f4;
+  --accent-status: #1a5fd0;
+  --surface: #f6f8fc;
+  --muted-surface: #e9eef8;
+  --bar-bg: #e3e9f5;
+  --debug-bg: #eef2f9;
+}
+
 .app { padding: 10px; }
 
 .tabs {

@@ -23,7 +23,38 @@ const lastUpdatedEl = document.getElementById("last-updated");
 const debugDetails = document.getElementById("debug-details");
 const debugText = document.getElementById("debug-text");
 const allModelsCard = document.getElementById("all-models-card");
+const creditsCard = document.getElementById("credits-card");
+const creditsValue = document.getElementById("credits-value");
 let activeProvider = "claude";
+
+// Per-provider display settings (i18n message keys).
+const PROVIDER_UI = {
+  claude: {
+    label: "Claude",
+    title: "claudeUsageTitle",
+    sessionTitle: "sessionCardTitle",
+    weeklyTitle: "allModelsCardTitle",
+    querying: "queryingStatus"
+  },
+  codex: {
+    label: "Codex",
+    title: "codexUsageTitle",
+    sessionTitle: "codexSessionCardTitle",
+    weeklyTitle: "allModelsCardTitle",
+    querying: "queryingCodexStatus"
+  },
+  gemini: {
+    label: "Gemini",
+    title: "geminiUsageTitle",
+    sessionTitle: "geminiSessionCardTitle",
+    weeklyTitle: "geminiWeeklyCardTitle",
+    querying: "queryingGeminiStatus"
+  }
+};
+
+function normalizeProvider(provider) {
+  return Object.prototype.hasOwnProperty.call(PROVIDER_UI, provider) ? provider : "claude";
+}
 
 const sessionBlock = {
   fillEl: document.getElementById("session-fill"),
@@ -151,6 +182,7 @@ function renderError(message, debug) {
   statusLine.textContent = message || chrome.i18n.getMessage("noDataYet");
   clearBlock(sessionBlock);
   clearBlock(weeklyBlock);
+  creditsCard.hidden = true;
   // Deliberately doesn't touch allModelsCard.hidden here: whether a plan has
   // the "all models" limit is only known after a successful fetch, so an
   // error/placeholder state leaves the card in whatever state it was already
@@ -164,29 +196,24 @@ function renderError(message, debug) {
   }
 }
 
-function providerLabel(provider) {
-  return provider === "codex" ? "Codex" : "Claude";
-}
-
 function storageKeyForProvider(provider) {
-  return provider === "codex" ? "codexUsage" : "claudeUsage";
+  return `${normalizeProvider(provider)}Usage`;
 }
 
 function applyProviderTheme(provider) {
-  document.body.dataset.provider = provider === "codex" ? "codex" : "claude";
+  const ui = PROVIDER_UI[normalizeProvider(provider)];
+  document.body.dataset.provider = normalizeProvider(provider);
   tabButtons.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.provider === provider);
   });
-  usageTitle.textContent = chrome.i18n.getMessage(
-    provider === "codex" ? "codexUsageTitle" : "claudeUsageTitle"
-  ) || `${providerLabel(provider)} Usage`;
-  document.getElementById("session-card-title").textContent = chrome.i18n.getMessage(
-    provider === "codex" ? "codexSessionCardTitle" : "sessionCardTitle"
-  );
+  usageTitle.textContent = chrome.i18n.getMessage(ui.title) || `${ui.label} Usage`;
+  document.getElementById("session-card-title").textContent = chrome.i18n.getMessage(ui.sessionTitle);
+  document.getElementById("weekly-card-title").textContent = chrome.i18n.getMessage(ui.weeklyTitle);
+  creditsCard.hidden = true;
 }
 
 async function setActiveProvider(provider) {
-  activeProvider = provider === "codex" ? "codex" : "claude";
+  activeProvider = normalizeProvider(provider);
   applyProviderTheme(activeProvider);
   await chrome.storage.local.set({ activeProvider });
   chrome.runtime.sendMessage({ type: "set-provider", provider: activeProvider }).catch(() => {});
@@ -203,6 +230,14 @@ function renderSuccess(data) {
   } else {
     allModelsCard.hidden = true;
     clearBlock(weeklyBlock);
+  }
+
+  // Remaining AI credits (Gemini "OVERAGE_CREDITS" pool), only when reported.
+  if (typeof data.credits === "number") {
+    creditsCard.hidden = false;
+    creditsValue.textContent = data.credits.toLocaleString();
+  } else {
+    creditsCard.hidden = true;
   }
 
   lastUpdatedEl.textContent = chrome.i18n.getMessage("lastUpdatedPrefix", [formatResetClock(data.updatedAt)]);
@@ -234,9 +269,7 @@ async function loadCached() {
 // auto-refresh alarm keeps working while the popup is closed.
 refreshBtn.addEventListener("click", async () => {
   setBusy(true);
-  statusLine.textContent = chrome.i18n.getMessage(
-    activeProvider === "codex" ? "queryingCodexStatus" : "queryingStatus"
-  );
+  statusLine.textContent = chrome.i18n.getMessage(PROVIDER_UI[activeProvider].querying);
   debugDetails.hidden = true;
   try {
     const resp = await chrome.runtime.sendMessage({ type: "refresh-provider", provider: activeProvider });
@@ -277,7 +310,7 @@ tabButtons.forEach((btn) => {
 });
 
 chrome.storage.local.get("activeProvider").then(({ activeProvider: cachedProvider }) => {
-  activeProvider = cachedProvider === "codex" ? "codex" : "claude";
+  activeProvider = normalizeProvider(cachedProvider);
   applyProviderTheme(activeProvider);
   loadCached();
 });

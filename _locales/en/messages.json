@@ -3,7 +3,7 @@
     "message": "AI Usage Monitor"
   },
   "extDescription": {
-    "message": "Automatically checks and displays your Claude Code / Codex account usage, reset time, and time remaining until reset, with a color-coded badge on the toolbar icon."
+    "message": "Automatically checks and displays your Claude Code / Codex / Gemini account usage, reset time, and time remaining until reset, with a color-coded badge on the toolbar icon."
   },
   "actionTitle": {
     "message": "AI Usage Monitor"
@@ -131,5 +131,32 @@
   "requestFailed": {
     "message": "Request failed: $MESSAGE$",
     "placeholders": { "message": { "content": "$1" } }
+  },
+  "geminiUsageTitle": {
+    "message": "Gemini Usage"
+  },
+  "geminiSessionCardTitle": {
+    "message": "5-hour limit"
+  },
+  "geminiWeeklyCardTitle": {
+    "message": "Weekly limit"
+  },
+  "creditsLabel": {
+    "message": "AI credits balance"
+  },
+  "queryingGeminiStatus": {
+    "message": "Querying gemini.google.com usage ..."
+  },
+  "geminiNotLoggedIn": {
+    "message": "Please log in to gemini.google.com in this browser first"
+  },
+  "geminiNoUsageLimits": {
+    "message": "This Gemini account doesn't expose usage limits (no \"Usage limits\" page in Gemini settings)"
+  },
+  "geminiWorkspaceNoUsageLimits": {
+    "message": "This is a Google Workspace account; Google doesn't provide usage-limit data for it"
+  },
+  "missingGeminiUsageField": {
+    "message": "Gemini usage fields were not found in the response; the API format may have changed"
   }
 }
