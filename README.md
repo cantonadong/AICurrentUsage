@@ -1,5 +1,7 @@
 # AI 用量监控
 
+[从 Chrome 网上应用店安装](https://chromewebstore.google.com/detail/ai-%E7%94%A8%E9%87%8F%E7%9B%91%E6%8E%A7/ofkhipfajnedeadhfjhdlaeonhfmbdhe)
+
 <img width="314" height="421" alt="image" src="https://github.com/user-attachments/assets/45ee3a77-1cea-438e-a124-b9d22c138f1b" />
 
 
@@ -70,7 +72,7 @@ GET https://gemini.google.com/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/ex
 
 1. Chrome 打开 `chrome://extensions`
 2. 打开右上角「开发者模式」
-3. 点击「加载已解压的扩展程序」，选择本目录 `claude-usage-extension`
+3. 点击「加载已解压的扩展程序」，选择源码或解压后的扩展包中包含 `manifest.json` 的目录
 4. 确保当前浏览器里已经登录了 `claude.ai`
 5. 点击工具栏里的插件图标，再点右上角 ⟳ 刷新
 
