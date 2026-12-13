@@ -25,6 +25,7 @@ const debugText = document.getElementById("debug-text");
 const allModelsCard = document.getElementById("all-models-card");
 const creditsCard = document.getElementById("credits-card");
 const creditsValue = document.getElementById("credits-value");
+const agyEnableBtn = document.getElementById("agy-enable-btn");
 let activeProvider = "claude";
 
 // Per-provider display settings (i18n message keys).
@@ -210,6 +211,7 @@ function applyProviderTheme(provider) {
   document.getElementById("session-card-title").textContent = chrome.i18n.getMessage(ui.sessionTitle);
   document.getElementById("weekly-card-title").textContent = chrome.i18n.getMessage(ui.weeklyTitle);
   creditsCard.hidden = true;
+  agyEnableBtn.hidden = true;
 }
 
 async function setActiveProvider(provider) {
@@ -223,6 +225,7 @@ async function setActiveProvider(provider) {
 function renderSuccess(data) {
   statusLine.textContent = "";
   renderBlock(sessionBlock, data.session);
+  if (data.sessionTitle) document.getElementById("session-card-title").textContent = data.sessionTitle;
 
   if (data.allModels) {
     allModelsCard.hidden = false;
@@ -245,6 +248,13 @@ function renderSuccess(data) {
 }
 
 function render(data) {
+  // Gemini tab: offer the optional Antigravity helper until it is allowed.
+  agyEnableBtn.hidden = true;
+  if (activeProvider === "gemini") {
+    chrome.permissions.contains({ permissions: ["nativeMessaging"] }).then((granted) => {
+      agyEnableBtn.hidden = granted || activeProvider !== "gemini";
+    });
+  }
   if (!data || !data.ok) {
     renderError(data && data.error, data && data.debugText);
     return;
@@ -285,6 +295,13 @@ refreshBtn.addEventListener("click", async () => {
     renderError(chrome.i18n.getMessage("errorPrefix", [e.message]));
   } finally {
     setBusy(false);
+  }
+});
+
+// Must run straight from the click: permission prompts need a user gesture.
+agyEnableBtn.addEventListener("click", async () => {
+  if (await chrome.permissions.request({ permissions: ["nativeMessaging"] })) {
+    refreshBtn.click();
   }
 });
 

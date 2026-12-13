@@ -154,9 +154,28 @@
     "message": "当前 Gemini 账号不显示用量限额（Gemini 设置里也没有“用量限额”页面）"
   },
   "geminiWorkspaceNoUsageLimits": {
-    "message": "当前是 Google Workspace 工作账号，Google 不向此类账号提供用量限额数据"
+    "message": "当前是 Google Workspace 工作账号，Google 不向此类账号提供用量限额数据；安装本地助手（native\\install.ps1）后可显示其 Antigravity 额度"
   },
   "missingGeminiUsageField": {
     "message": "返回数据里没有找到 Gemini 用量字段，接口格式可能变了"
+  },
+  "agyCardTitle": {
+    "message": "$TIER$（Antigravity 工作账号）",
+    "placeholders": { "tier": { "content": "$1" } }
+  },
+  "agyNotLoggedIn": {
+    "message": "本机 Antigravity（agy）未登录"
+  },
+  "agyTokenExpired": {
+    "message": "Antigravity 登录已过期：打开一次 agy 后再刷新"
+  },
+  "agyNoQuota": {
+    "message": "Antigravity 没有返回额度数据"
+  },
+  "agyHttpError": {
+    "message": "读取 Antigravity 额度失败"
+  },
+  "agyEnable": {
+    "message": "显示 Antigravity 额度（需安装本地助手）"
   }
 }

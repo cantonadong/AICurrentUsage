@@ -154,9 +154,28 @@
     "message": "This Gemini account doesn't expose usage limits (no \"Usage limits\" page in Gemini settings)"
   },
   "geminiWorkspaceNoUsageLimits": {
-    "message": "This is a Google Workspace account; Google doesn't provide usage-limit data for it"
+    "message": "This is a Google Workspace account; Google doesn't provide usage-limit data for it. Install the local helper (native\\install.ps1) to show its Antigravity quota"
   },
   "missingGeminiUsageField": {
     "message": "Gemini usage fields were not found in the response; the API format may have changed"
+  },
+  "agyCardTitle": {
+    "message": "$TIER$ (Antigravity, work account)",
+    "placeholders": { "tier": { "content": "$1" } }
+  },
+  "agyNotLoggedIn": {
+    "message": "Antigravity (agy) is not signed in on this computer"
+  },
+  "agyTokenExpired": {
+    "message": "Antigravity sign-in expired: open agy once, then refresh"
+  },
+  "agyNoQuota": {
+    "message": "Antigravity returned no quota data"
+  },
+  "agyHttpError": {
+    "message": "Failed to read the Antigravity quota"
+  },
+  "agyEnable": {
+    "message": "Show Antigravity quota (needs the local helper)"
   }
 }

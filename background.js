@@ -15,6 +15,9 @@ const GEMINI_ISLANDS_ASSETS = "https://www.gstatic.com/bg3/boq-bard-web/islands/
 // query, so this is only the starting value: on failure it is rediscovered
 // from the live JS bundles and cached in storage (see discoverGeminiQuerySignature).
 const GEMINI_DEFAULT_QUERY_SIGNATURE = "2/5lDNmBrHIZkSoin7wYb4bP/STTnKMgWgTsrorauoKeg=";
+// Local helper (native/) that reads the Antigravity quota of the account agy
+// is signed in with: the only source for Workspace accounts.
+const AGY_NATIVE_HOST = "com.aicurrentusage.agy_quota";
 const ALARM_NAME = "ai-usage-refresh";
 const LEGACY_ALARM_NAME = "claude-usage-refresh";
 const REFRESH_PERIOD_MINUTES = 5;
@@ -636,12 +639,51 @@ function geminiLoggedOut(resp) {
   return resp.status === 401 || resp.status === 403 || /accounts\.google\.com/.test(resp.url);
 }
 
+// The account agy is signed in with (e.g. a Workspace account, which Gemini
+// web has no usage data for), read through the native host
+// (native/agy_quota_host.py). Returns null when the optional nativeMessaging
+// permission isn't granted or the host isn't installed.
+async function refreshAgyQuota(fail) {
+  let reply;
+  try {
+    reply = await chrome.runtime.sendNativeMessage(AGY_NATIVE_HOST, { type: "quota" });
+  } catch (e) {
+    return null;
+  }
+  // No agy sign-in on this computer: fall back to Gemini web.
+  if (reply && reply.error === "agyNotLoggedIn") return null;
+  if (!reply || !reply.ok) {
+    const code = reply && reply.error;
+    return fail(chrome.i18n.getMessage(code) || chrome.i18n.getMessage("agyHttpError"), reply && reply.detail);
+  }
+  const resetTimestamp = reply.resetTime ? Date.parse(reply.resetTime) : NaN;
+  const data = {
+    ok: true,
+    updatedAt: Date.now(),
+    session: {
+      percent: reply.percentUsed,
+      resetTimestamp: Number.isFinite(resetTimestamp) ? resetTimestamp : null
+    },
+    allModels: null,
+    sessionTitle: chrome.i18n.getMessage("agyCardTitle", [reply.tier || "Antigravity"]),
+    tier: reply.tier || null
+  };
+  await saveUsage("gemini", data);
+  await updateBadge(data);
+  return data;
+}
+
 async function refreshGeminiUsage() {
   const fail = async (message, debug) => {
     const data = errorData(message, debug);
     await saveUsage("gemini", data);
     return data;
   };
+
+  // Prefer the agy quota when the helper is installed: it is the account the
+  // user actually works with, whatever account order the browser has.
+  const agy = await refreshAgyQuota(fail);
+  if (agy) return agy;
 
   const { geminiQuerySignature } = await chrome.storage.local.get("geminiQuerySignature");
   let signature = geminiQuerySignature || GEMINI_DEFAULT_QUERY_SIGNATURE;

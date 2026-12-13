@@ -68,6 +68,21 @@ GET https://gemini.google.com/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/ex
 **注意**：Google Workspace 工作账号（`isDasherAccount`）目前拿不到用量数据，服务端返回 `canSeeUsageLimits: false`，
 弹窗会直接提示。个人账号（Google AI Pro / Ultra 等）可以正常显示。
 
+### Workspace 工作账号：读取 Antigravity 额度（仅 Windows）
+
+装了本地助手后，Gemini 页签优先显示 agy 所登录账号的额度（不受浏览器账号顺序影响），未安装时才查 Gemini 网页版。本地助手 `native/agy_quota_host.py`：它从 Windows 凭据管理器取 Antigravity（agy）
+自己保存的登录令牌（`gemini:antigravity`），调用 agy 同款接口 `daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels`，
+把推荐模型里剩余最少的那项换算成「已用百分比 + 重置时间」交给插件显示。令牌只发往 googleapis.com。
+
+1. 本机需已安装 Python 3（在 PATH 中）并登录过 agy
+2. 运行 `powershell -ExecutionPolicy Bypass -File native\install.ps1 -ExtensionIds <扩展 ID>`
+   （扩展 ID 见 `chrome://extensions`；商店版 ID 已默认包含）
+3. 可先用 `python native\agy_quota_host.py --test` 检查输出
+4. 在弹窗 Gemini 页签点「显示 Antigravity 额度」，授予可选权限 `nativeMessaging`（只需一次）
+
+令牌过期时，助手用 agy 自己的 OAuth 客户端在内存里换新令牌（客户端密钥运行时从 `agy.exe` 读取并缓存到
+`%LOCALAPPDATA%\AICurrentUsage\`），不改动 agy 保存的凭据，所以 agy 不运行也能一直刷新。
+
 ## 安装（开发者模式加载）
 
 1. Chrome 打开 `chrome://extensions`
