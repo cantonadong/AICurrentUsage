@@ -3,3 +3,4 @@ Thumbs.db
 .DS_Store
 *.zip
 native/com.aicurrentusage.agy_quota.json
+__pycache__/
