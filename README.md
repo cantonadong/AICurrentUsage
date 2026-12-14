@@ -78,7 +78,7 @@ GET https://gemini.google.com/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/ex
 2. 运行 `powershell -ExecutionPolicy Bypass -File native\install.ps1 -ExtensionIds <扩展 ID>`
    （扩展 ID 见 `chrome://extensions`；商店版 ID 已默认包含）
 3. 可先用 `python native\agy_quota_host.py --test` 检查输出
-4. 在弹窗 Gemini 页签点「显示 Antigravity 额度」，授予可选权限 `nativeMessaging`（只需一次）
+4. 在弹窗 Gemini 页签检测到 Workspace 账号时会弹出授权提示，点「启用 Antigravity 额度」授予可选权限 `nativeMessaging`（只需一次；跳过后可在用量下方再点）
 
 令牌过期时，助手用 agy 自己的 OAuth 客户端在内存里换新令牌（客户端密钥运行时从 `agy.exe` 读取并缓存到
 `%LOCALAPPDATA%\AICurrentUsage\`），不改动 agy 保存的凭据，所以 agy 不运行也能一直刷新。

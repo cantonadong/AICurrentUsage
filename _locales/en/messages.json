@@ -154,7 +154,7 @@
     "message": "This Gemini account doesn't expose usage limits (no \"Usage limits\" page in Gemini settings)"
   },
   "geminiWorkspaceNoUsageLimits": {
-    "message": "This is a Google Workspace account; Google doesn't provide usage-limit data for it. Install the local helper (native\\install.ps1) to show its Antigravity quota"
+    "message": "This is a Google Workspace account; Google doesn't provide usage-limit data for it. Click the button below to show its Antigravity quota (needs the local helper, native\\install.ps1)"
   },
   "missingGeminiUsageField": {
     "message": "Gemini usage fields were not found in the response; the API format may have changed"
@@ -176,6 +176,15 @@
     "message": "Failed to read the Antigravity quota"
   },
   "agyEnable": {
-    "message": "Show Antigravity quota (needs the local helper)"
+    "message": "Enable Antigravity quota"
+  },
+  "agyGateTitle": {
+    "message": "Show your Antigravity quota"
+  },
+  "agyGateBody": {
+    "message": "Google doesn't provide Gemini usage data for Google Workspace accounts. With the local helper installed (native\\install.ps1), this extension can show the Antigravity quota instead. Click below, then choose Allow in Chrome's prompt."
+  },
+  "agyGateSkip": {
+    "message": "Skip, show Gemini web usage"
   }
 }

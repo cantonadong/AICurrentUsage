@@ -674,8 +674,8 @@ async function refreshAgyQuota(fail) {
 }
 
 async function refreshGeminiUsage() {
-  const fail = async (message, debug) => {
-    const data = errorData(message, debug);
+  const fail = async (message, debug, extra) => {
+    const data = { ...errorData(message, debug), ...extra };
     await saveUsage("gemini", data);
     return data;
   };
@@ -722,9 +722,10 @@ async function refreshGeminiUsage() {
   const parsed = parseGeminiUsage(payload);
   if (!parsed.usage) {
     if (parsed.canSeeUsageLimits === false) {
+      // workspace: the popup offers the Antigravity helper only for these accounts.
       return fail(chrome.i18n.getMessage(
         parsed.isDasherAccount ? "geminiWorkspaceNoUsageLimits" : "geminiNoUsageLimits"
-      ));
+      ), undefined, { workspace: parsed.isDasherAccount });
     }
     return fail(chrome.i18n.getMessage("missingGeminiUsageField"), bodyText.slice(0, 3000));
   }

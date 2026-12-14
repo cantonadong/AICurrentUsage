@@ -154,7 +154,7 @@
     "message": "当前 Gemini 账号不显示用量限额（Gemini 设置里也没有“用量限额”页面）"
   },
   "geminiWorkspaceNoUsageLimits": {
-    "message": "当前是 Google Workspace 工作账号，Google 不向此类账号提供用量限额数据；安装本地助手（native\\install.ps1）后可显示其 Antigravity 额度"
+    "message": "当前是 Google Workspace 工作账号，Google 不向此类账号提供用量限额数据；点击下方按钮即可显示其 Antigravity 额度（需已安装本地助手 native\\install.ps1）"
   },
   "missingGeminiUsageField": {
     "message": "返回数据里没有找到 Gemini 用量字段，接口格式可能变了"
@@ -176,6 +176,15 @@
     "message": "读取 Antigravity 额度失败"
   },
   "agyEnable": {
-    "message": "显示 Antigravity 额度（需安装本地助手）"
+    "message": "启用 Antigravity 额度"
+  },
+  "agyGateTitle": {
+    "message": "显示 Antigravity 额度"
+  },
+  "agyGateBody": {
+    "message": "Google 不提供 Workspace 工作账号的 Gemini 用量数据。安装本地助手（native\\install.ps1）后，扩展可以改为显示 Antigravity 额度。点击下方按钮，在 Chrome 弹窗中选择“允许”。"
+  },
+  "agyGateSkip": {
+    "message": "跳过，显示 Gemini 网页用量"
   }
 }

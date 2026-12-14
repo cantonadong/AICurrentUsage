@@ -69,7 +69,7 @@
       </div>
 
       <div id="status-line" class="status"></div>
-      <button id="agy-enable-btn" class="link-btn" data-i18n="agyEnable" hidden>Show Antigravity quota</button>
+      <button id="agy-enable-btn" class="link-btn" data-i18n="agyEnable" hidden>Enable Antigravity quota</button>
 
       <details id="debug-details" class="debug" hidden>
         <summary data-i18n="debugSummary">Debug info (useful if fetching fails)</summary>
@@ -78,6 +78,13 @@
 
       <div class="footer">
         <span id="last-updated" data-i18n="notQueriedYet">Not queried yet</span>
+      </div>
+
+      <div id="agy-gate" class="gate" hidden>
+        <div class="gate-title" data-i18n="agyGateTitle">Show your Antigravity quota</div>
+        <p data-i18n="agyGateBody">Google Workspace accounts have no Gemini usage data.</p>
+        <button id="agy-gate-btn" class="link-btn" data-i18n="agyEnable">Enable Antigravity quota</button>
+        <button id="agy-gate-skip" class="skip-btn" data-i18n="agyGateSkip">Skip</button>
       </div>
     </div>
   </div>

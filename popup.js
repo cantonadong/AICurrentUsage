@@ -26,6 +26,7 @@ const allModelsCard = document.getElementById("all-models-card");
 const creditsCard = document.getElementById("credits-card");
 const creditsValue = document.getElementById("credits-value");
 const agyEnableBtn = document.getElementById("agy-enable-btn");
+const agyGate = document.getElementById("agy-gate");
 let activeProvider = "claude";
 
 // Per-provider display settings (i18n message keys).
@@ -212,6 +213,7 @@ function applyProviderTheme(provider) {
   document.getElementById("weekly-card-title").textContent = chrome.i18n.getMessage(ui.weeklyTitle);
   creditsCard.hidden = true;
   agyEnableBtn.hidden = true;
+  agyGate.hidden = true;
 }
 
 async function setActiveProvider(provider) {
@@ -250,9 +252,15 @@ function renderSuccess(data) {
 function render(data) {
   // Gemini tab: offer the optional Antigravity helper until it is allowed.
   agyEnableBtn.hidden = true;
+  agyGate.hidden = true;
   if (activeProvider === "gemini") {
-    chrome.permissions.contains({ permissions: ["nativeMessaging"] }).then((granted) => {
-      agyEnableBtn.hidden = granted || activeProvider !== "gemini";
+    Promise.all([
+      chrome.permissions.contains({ permissions: ["nativeMessaging"] }),
+      chrome.storage.local.get("agyGateSkipped")
+    ]).then(([granted, { agyGateSkipped }]) => {
+      const offer = !granted && activeProvider === "gemini" && !!(data && data.workspace);
+      agyGate.hidden = !offer || !!agyGateSkipped;
+      agyEnableBtn.hidden = !offer || !agyGateSkipped;
     });
   }
   if (!data || !data.ok) {
@@ -299,10 +307,18 @@ refreshBtn.addEventListener("click", async () => {
 });
 
 // Must run straight from the click: permission prompts need a user gesture.
-agyEnableBtn.addEventListener("click", async () => {
+async function requestAgyPermission() {
   if (await chrome.permissions.request({ permissions: ["nativeMessaging"] })) {
+    agyGate.hidden = true;
     refreshBtn.click();
   }
+}
+agyEnableBtn.addEventListener("click", requestAgyPermission);
+document.getElementById("agy-gate-btn").addEventListener("click", requestAgyPermission);
+document.getElementById("agy-gate-skip").addEventListener("click", async () => {
+  agyGate.hidden = true;
+  agyEnableBtn.hidden = false;
+  await chrome.storage.local.set({ agyGateSkipped: true });
 });
 
 // Keeps the popup in sync if the background alarm refreshes data while the popup is open.

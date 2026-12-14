@@ -36,6 +36,33 @@ body[data-provider="gemini"] {
 
 .app { padding: 10px; }
 
+#usage-panel { position: relative; }
+
+/* Covers the usage panel (tabs stay usable); :not([hidden]) so hidden still wins. */
+.gate:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.gate-title { font-size: 15px; font-weight: 600; }
+.gate p { margin: 0; color: #444; line-height: 1.5; }
+
+.skip-btn {
+  border: none;
+  background: transparent;
+  color: #444;
+  cursor: pointer;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
 .tabs {
   display: flex;
   gap: 6px;
@@ -96,15 +123,21 @@ body[data-provider="gemini"] {
   color: #666;
 }
 
+/* Filled so it reads as an action; no display rule, or it would override [hidden]. */
 .link-btn {
+  width: 100%;
+  margin-top: 6px;
   border: none;
-  background: transparent;
-  color: #1a73e8;
+  border-radius: 6px;
+  background: var(--accent-status);
+  color: #fff;
   cursor: pointer;
-  padding: 2px 0;
-  font-size: 12px;
-  text-decoration: underline;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 600;
 }
+
+.link-btn:hover { filter: brightness(1.1); }
 
 .value {
   font-weight: 600;
